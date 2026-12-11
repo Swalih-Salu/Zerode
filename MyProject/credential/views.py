@@ -14,19 +14,20 @@ def Register(req):
         if password==c_password:
             if User.objects.filter(username=username).exists():
                 messages.info(req,"username already exists")
-                return redirect('register')
+                return redirect('user:register')
             elif User.objects.filter(email=email).exists():
                 messages.info(req,"Email already exists")
-                return redirect('register')
+                return redirect('user:register')
             else:
                 user=User.objects.create_user(username=username,first_name=first_name,last_name=last_name,email=email,password=password)
                 # return redirect('login')
                 user=auth.authenticate(username=username,password=password)
                 auth.login(req,user)
+                req.session['user']=user.id
                 return redirect('/')
         else:
             messages.info(req,"password didnt match")
-            return redirect('register')
+            return redirect('user:register')
     return render(req,'register.html')
 
 def Login(req):
@@ -40,7 +41,7 @@ def Login(req):
             return redirect('/')
         else:
             messages.info(req,"invalid user")
-            return redirect('login')
+            return redirect('user:login')
     return render(req,'login.html')
 
 def Logout(req):
