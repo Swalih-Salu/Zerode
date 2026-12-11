@@ -1,4 +1,4 @@
-from django.shortcuts import render,redirect
+from django.shortcuts import render,redirect,get_object_or_404
 from ProjectApp.models import Product,Details
 from .models import Cart,Orders
 from django.contrib import messages
@@ -7,7 +7,7 @@ from django.contrib import messages
 
 def addCart(req,id):
         
-        product=Product.objects.get(id=id)
+        product=get_object_or_404(Product,id=id)
         user_id=None
         
         try:
@@ -16,7 +16,7 @@ def addCart(req,id):
             return redirect('user:login')
    
         try:
-            cartitem=Cart.objects.get(product=product)
+            cartitem=Cart.objects.get(product=product,user_id=user_id)
             if cartitem.quantity<cartitem.product.stock:
                 cartitem.quantity +=1
                 cartitem.save()
@@ -46,28 +46,29 @@ def display(req):
        
 
 def Remove(req,id):
-    product=Product.objects.get(id=id)
+    if 'user' not in req.session:
+        return redirect('user:login')
+    product=get_object_or_404(Product,id=id)
     user_id=req.session["user"]
-    
-    try:
-        cartitem=Cart.objects.get(product=product)
-        if  cartitem.quantity>1:
-            cartitem.quantity -=1
-            cartitem.save()
-    except:
-        cartitem=Cart(product=product,user_id=user_id,quantity=1)
+    cartitem=Cart.objects.filter(product=product,user_id=user_id).first()
+    if cartitem and cartitem.quantity>1:
+        cartitem.quantity -=1
         cartitem.save()
     return redirect('cart:display')
 
 def Delete(req,id):
+     if 'user' not in req.session:
+         return redirect('user:login')
      user_id=req.session["user"]
-     product=Product.objects.get(id=id)
-     category=Cart.objects.get(product=product,user_id=user_id)
-     category.delete()
+     product=get_object_or_404(Product,id=id)
+     Cart.objects.filter(product=product,user_id=user_id).delete()
      return redirect('cart:display')
  
 def Buy(req):
-    cart_items = Cart.objects.all()
+    if 'user' not in req.session:
+        return redirect('user:login')
+    user_id = req.session['user']
+    cart_items = Cart.objects.filter(user_id=user_id)
     selected_address = req.POST.get('selected_address')
     
     print(type(selected_address))
@@ -81,13 +82,13 @@ def Buy(req):
             product.save()
             order = Orders(quantity=cart_item.quantity, product=cart_item.product, address=selected_address)
             order.save()
-            Cart.objects.all().delete()
         else:
             cart_item.delete()
 
             messages.warning(req, f"Insufficient stock for {product.name}. Item removed from the cart.")
 
             return redirect('cart:display')
+    cart_items.delete()
     return redirect('/')
 
 
