@@ -41,7 +41,7 @@ def Home(req,c_slug=None):
 #         stock=req.POST.get('stock')
 
 def details(req,id):
-   data=Product.objects.get(id=id)
+   data=get_object_or_404(Product,id=id)
    return render(req,"details.html",{'data':data})
 
 def About(req):
@@ -67,6 +67,6 @@ def Address(request):
   
 def delete(request,id):
 
-        details=Details.objects.get(id=id)
+        details=get_object_or_404(Details,id=id)
         details.delete()
         return redirect('home:profile')
